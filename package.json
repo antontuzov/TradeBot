@@ -1,0 +1,14 @@
+{
+  "name": "tradebot",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": ["packages/ts-bot"],
+  "scripts": {
+    "bot:dev": "bun run --cwd packages/ts-bot dev",
+    "bot:start": "bun run --cwd packages/ts-bot start",
+    "bot:typecheck": "bun run --cwd packages/ts-bot typecheck",
+    "engine:build": "cargo build --manifest-path packages/rs-engine/Cargo.toml",
+    "engine:run": "cargo run --manifest-path packages/rs-engine/Cargo.toml",
+    "engine:release": "cargo build --release --manifest-path packages/rs-engine/Cargo.toml"
+  }
+}

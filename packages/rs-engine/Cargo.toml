@@ -1,0 +1,32 @@
+[package]
+name = "rs-engine"
+version = "0.1.0"
+edition = "2021"
+description = "High-performance Solana execution engine exposed over gRPC"
+
+[dependencies]
+# --- gRPC / async runtime ---------------------------------------------------
+tonic = "0.12"
+prost = "0.13"
+tokio = { version = "1", features = ["full"] }
+
+# --- Solana -------------------------------------------------------------------
+solana-sdk = "2.1"
+solana-client = "2.1"
+spl-token = "7.0"
+anchor-client = { version = "0.31", features = ["async"] }
+
+# --- Error handling / observability ------------------------------------------
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[build-dependencies]
+tonic-build = "0.12"
+
+[profile.release]
+# Latency-critical binary: optimize aggressively.
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"

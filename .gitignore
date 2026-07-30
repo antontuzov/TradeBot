@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Rust build artifacts (Cargo.lock IS committed — this is a binary crate)
+target/
+
+# Environment / secrets — NEVER commit private keys or bot tokens
+.env
+.env.*
+!.env.example
+*.keystore
+keystore/
+
+# Bun
+bun.lockb
+
+# Editor / OS noise
+.DS_Store
+.idea/
+.vscode/

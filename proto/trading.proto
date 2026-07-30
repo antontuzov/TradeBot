@@ -1,0 +1,75 @@
+syntax = "proto3";
+
+package trading;
+
+// ============================================================================
+// ExecutionEngine
+// ----------------------------------------------------------------------------
+// The Rust execution engine exposes this service on localhost:50051.
+// The TypeScript Telegram bot is the ONLY intended client. In production this
+// channel MUST be either:
+//   a) bound strictly to 127.0.0.1 (same host, no network exposure), or
+//   b) secured with mutual TLS (tonic `tls` feature + @grpc/grpc-js
+//      `createSsl`) if the bot and engine run on separate hosts.
+//
+// SECURITY MODEL FOR PRIVATE KEYS
+// ----------------------------------------------------------------------------
+// Private keys are NEVER transmitted in plaintext over this channel. The
+// planned flow (Phase 2) is:
+//
+//   1. The TS bot stores per-user keypairs encrypted at rest (AES-256-GCM,
+//      key derived from a master secret in an HSM/KMS or OS keychain).
+//   2. On swap, the TS bot sends only a `keystore_ref` (an opaque ID) OR an
+//      encrypted payload (sealed-box, engine's X25519 public key) — never the
+//      raw secret key bytes.
+//   3. The Rust engine resolves the ref against its own local keystore
+//      directory (e.g. /var/lib/rs-engine/keystore/<ref>.json, chmod 0600),
+//      decrypts in memory, signs, and zeroizes the key material immediately
+//      after signing (see the `zeroize` crate).
+//
+// For Phase 1 the engine signs nothing (mock response), so `SwapRequest`
+// only carries the user's PUBLIC key.
+// ============================================================================
+service ExecutionEngine {
+  // Executes a token swap on behalf of a user and returns the transaction
+  // signature once the transaction has been submitted (Phase 1: mocked).
+  rpc ExecuteSwap (SwapRequest) returns (SwapResponse);
+}
+
+message SwapRequest {
+  // Base58-encoded PUBLIC key of the user's wallet. This is the fee payer /
+  // owner of the token accounts. Never a secret key — see security note above.
+  string user_wallet = 1;
+
+  // Base58-encoded mint address of the token being sold.
+  // Use "So11111111111111111111111111111111111111112" for (wrapped) SOL.
+  string token_mint_in = 2;
+
+  // Base58-encoded mint address of the token being bought.
+  string token_mint_out = 3;
+
+  // Input amount in RAW base units (lamports for SOL, smallest unit for SPL
+  // tokens). uint64 matches the on-chain u64 amount type exactly, avoiding
+  // any floating point precision loss between TS and Rust.
+  uint64 amount = 4;
+
+  // Maximum acceptable slippage in basis points (100 bps = 1%).
+  uint32 slippage_bps = 5;
+}
+
+enum SwapStatus {
+  SWAP_STATUS_UNSPECIFIED = 0;
+  SWAP_STATUS_SUCCESS = 1;
+  SWAP_STATUS_FAILED = 2;
+}
+
+message SwapResponse {
+  // Base58-encoded transaction signature. Empty when status == FAILED.
+  string tx_signature = 1;
+
+  // Outcome of the swap execution.
+  SwapStatus status = 2;
+
+  // Human-readable error description. Empty when status == SUCCESS.
+  string error_message = 3;
+}
